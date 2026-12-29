@@ -704,6 +704,55 @@ describe("aggregateChatCompletionChunks", () => {
   });
 
   describe("tool calls aggregation", () => {
+    it("preserves a tool call id when a continuation sends an empty id", () => {
+      const chunks = [
+        {
+          choices: [
+            {
+              index: 0,
+              delta: {
+                tool_calls: [
+                  {
+                    index: 0,
+                    id: "call_1",
+                    type: "function",
+                    function: { name: "get_weather", arguments: '{"city":' },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+        {
+          choices: [
+            {
+              index: 0,
+              delta: {
+                tool_calls: [
+                  {
+                    index: 0,
+                    id: "",
+                    function: { arguments: '"Paris"}' },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ];
+
+      expect(
+        aggregateChatCompletionChunks(chunks as any).output[0].message
+          .tool_calls,
+      ).toEqual([
+        {
+          id: "call_1",
+          type: "function",
+          function: { name: "get_weather", arguments: '{"city":"Paris"}' },
+        },
+      ]);
+    });
+
     it("should aggregate parallel tool calls across multiple choices", () => {
       const chunks = [
         {
